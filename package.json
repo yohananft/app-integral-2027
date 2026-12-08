@@ -1,0 +1,11 @@
+{
+  "name": "app-integral-2027",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Economía, Universidad y Salud",
+  "scripts": {
+    "android:init": "npx cap add android && node patch-manifest.js && npx cap sync android",
+    "sync": "npx cap sync android",
+    "abrir": "npx cap open android"
+  }
+}

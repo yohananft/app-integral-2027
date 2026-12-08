@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#e0f2fe">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<title>Mi App Integral 2027</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+/* FONDO CELESTE PASTEL GLOBAL (con mosaico suave) */
+body { background: #e0f2fe url('img/fondo-patron.svg') repeat; background-size: 160px; color: #333; padding-top: calc(62px + env(safe-area-inset-top)); padding-bottom: 30px; min-height: 100vh; }
+img { max-width: 100%; }
+
+/* SPLASH */
+#splash { position: fixed; inset: 0; z-index: 9999; background: #e0f2fe; display: flex; justify-content: center; align-items: center; transition: opacity .5s; }
+#splash img { width: 100%; height: 100%; object-fit: cover; }
+#splash.oculto { opacity: 0; pointer-events: none; }
+
+/* NAVEGACIÓN SUPERIOR */
+.top-nav { position: fixed; top: 0; left: 0; width: 100%; height: calc(60px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); background: white; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; }
+.nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 25%; height: 100%; color: #94a3b8; font-size: 0.72rem; font-weight: bold; cursor: pointer; transition: .2s; }
+.nav-item.active { color: #1d4ed8; background: #f0f9ff; }
+.nav-item img { width: 26px; height: 26px; margin-bottom: 2px; }
+.nav-item .emo { font-size: 1.35rem; line-height: 26px; margin-bottom: 2px; }
+
+.modulo { display: none; animation: fadeIn .3s; }
+.modulo.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hero { width: 100%; display: block; border-radius: 18px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+
+/* TOAST */
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 22px; font-size: .85rem; z-index: 5000; transition: .3s; max-width: 90%; text-align: center; }
+#toast.visible { transform: translateX(-50%) translateY(0); }
+
+/* --- ECONOMÍA --- */
+#modulo-economia { padding: 10px; }
+#modulo-economia .contenedor { max-width: 600px; margin: 0 auto; }
+#modulo-economia .header { text-align: center; margin-bottom: 10px; }
+#modulo-economia .header h1 { color: #0f766e; font-size: 1.6rem; }
+.nav-mes { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.btn-nav { background: #e0f2fe; border: none; padding: 8px 15px; border-radius: 8px; font-size: 1.2rem; font-weight: bold; color: #0f766e; cursor: pointer; }
+.titulo-mes { font-weight: bold; font-size: 1.1rem; text-align: center; color: #1e293b; }
+.calendario { background: white; padding: 12px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.cal-header, .cal-grid { display: flex; flex-wrap: wrap; }
+.cal-header { margin-bottom: 5px; }
+.cal-dia-semana { width: 14.28%; text-align: center; font-size: 0.75rem; color: #64748b; font-weight: bold; }
+.cal-dia { width: 14.28%; height: 38px; display: flex; justify-content: center; align-items: center; font-size: 0.9rem; border-radius: 8px; cursor: pointer; position: relative; margin-bottom: 2px; font-weight: 500; }
+.cal-dia:hover { background: #f1f5f9; }
+.cal-dia.hoy { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+.cal-vacio { width: 14.28%; height: 38px; }
+.cal-punto { width: 6px; height: 6px; border-radius: 50%; position: absolute; bottom: 4px; }
+.p-pago { background: #dc2626; } .p-hosp { background: #7c3aed; }
+.lista-eventos { margin-top: 8px; font-size: .8rem; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+.lista-eventos div { padding: 3px 0; }
+.detalles { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.control-dias { display: flex; justify-content: space-between; align-items: center; background: #f0fdf4; padding: 10px 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #bbf7d0; }
+.control-dias input { width: 60px; padding: 6px; font-size: 1rem; text-align: center; border: 1px solid #86efac; border-radius: 6px; font-weight: bold; color: #166534; }
+.resumen-tarjetas { display: flex; justify-content: space-between; margin-bottom: 15px; gap: 8px; }
+.tarjeta { flex: 1; padding: 10px; border-radius: 10px; text-align: center; font-size: 0.75rem; }
+.t-ingreso { background: #dcfce7; color: #166534; } .t-gasto { background: #fee2e2; color: #991b1b; } .t-balance { background: #fef08a; color: #854d0e; }
+.tarjeta strong { display: block; font-size: 1.05rem; margin-top: 4px; }
+.lista-detalles { font-size: 0.85rem; margin-bottom: 15px; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+.fila { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; align-items: center; }
+.fila.total { font-weight: bold; border-bottom: none; margin-top: 5px; }
+.verde { color: #166534; } .rojo { color: #991b1b; }
+.btn-editar { background: #f1f5f9; border: none; border-radius: 4px; padding: 2px 6px; font-size: 0.7rem; cursor: pointer; margin-left: 5px; }
+.form-gasto { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+.form-gasto input, .form-gasto button { padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem; }
+.form-gasto input[type=text] { flex: 2; min-width: 90px; } .form-gasto input[type=number] { flex: 1; min-width: 70px; }
+.form-gasto button { background: #0f766e; color: white; border: none; font-weight: bold; cursor: pointer; flex: 1; }
+.vacio { text-align: center; padding: 8px; font-size: .8rem; color: #64748b; }
+.vacio img { width: 130px; display: block; margin: 0 auto 4px; }
+.seccion-img { display: flex; align-items: center; gap: 10px; }
+.seccion-img img { width: 70px; border-radius: 12px; flex-shrink: 0; }
+.panel-global { background: linear-gradient(135deg, #e0f2fe, #f0fdf4); padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+.meta-global { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+.meta-top { display: flex; align-items: center; gap: 12px; }
+.meta-top img { width: 84px; border-radius: 12px; flex-shrink: 0; }
+.meta-top .info { flex: 1; }
+.meta-top .info > div { display: flex; justify-content: space-between; }
+.barra-fondo { background: #e2e8f0; height: 14px; border-radius: 10px; overflow: hidden; margin-top: 8px; }
+.barra-relleno { height: 100%; width: 0%; transition: width 0.5s; }
+.fijo .barra-relleno { background: #7c3aed; } .emergencia .barra-relleno { background: #0d9488; }
+.meta-global label { display: block; margin-top: 10px; font-size: .85rem; cursor: pointer; }
+
+/* MODALES */
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 2000; padding: 15px; }
+.modal-contenido { background: white; padding: 20px; border-radius: 16px; width: 100%; max-width: 380px; max-height: 92vh; overflow-y: auto; text-align: center; }
+.modal-contenido.izq { text-align: left; }
+.modal-img { width: 150px; display: block; margin: 0 auto 8px; border-radius: 14px; }
+.modal-btn { padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+.btn-m-pago { background: #fee2e2; color: #991b1b; } .btn-m-hosp { background: #ede9fe; color: #7c3aed; }
+.btn-ok { background: #0f766e; color: white; } .btn-gris { background: #e2e8f0; color: #334155; } .btn-azul { background: #0284c7; color: white; }
+.form-edicion label { display: block; font-size: .8rem; font-weight: 600; margin: 4px 0 2px; text-align: left; }
+.form-edicion input, .form-edicion select { width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: .95rem; }
+.cfg-bloque { background: #f8fafc; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.cfg-bloque h4 { margin-bottom: 6px; }
+.cfg-bloque .fila2 { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-size: .85rem; }
+.cfg-bloque .fila2 input[type=time] { flex: 1; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.dias-sem { display: flex; gap: 4px; margin-top: 6px; }
+.dias-sem label { flex: 1; text-align: center; background: #e2e8f0; border-radius: 6px; padding: 6px 0; font-size: .8rem; font-weight: bold; cursor: pointer; }
+.dias-sem input { display: none; } .dias-sem input:checked + span { color: #fff; }
+.dias-sem label:has(input:checked) { background: #0f766e; color: #fff; }
+#estado-notif { font-size: .8rem; background: #f0f9ff; border-radius: 8px; padding: 8px; margin: 6px 0; line-height: 1.4; }
+textarea#txt-respaldo { width: 100%; height: 70px; font-size: .7rem; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px; }
+
+/* --- UNIVERSIDAD --- */
+#modulo-universidad, #modulo-salud { padding: 15px; max-width: 600px; margin: 0 auto; }
+.titulo-mod { text-align: center; margin-bottom: 12px; }
+.uni-selector, .salud-tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+.uni-btn-semestre { flex: 1; padding: 10px; border: none; background: #bae6fd; border-radius: 8px; font-weight: bold; }
+.uni-btn-semestre.activo { background: #1d4ed8; color: white; }
+.uni-card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.curso { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.uni-curso-header { font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.prom { background: #dbeafe; color: #1d4ed8; border-radius: 10px; padding: 2px 8px; font-size: .75rem; }
+.uni-panel-eval { display: none; margin-top: 10px; } .uni-panel-eval.abierto { display: block; }
+.uni-eval-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid #eee; }
+.uni-eval-item input.nota { width: 62px; padding: 4px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; }
+.mini-btn { background: #1d4ed8; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: .8rem; margin-top: 8px; }
+
+/* --- SALUD --- */
+.salud-card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.salud-perfil { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.salud-dato { background: #f8fafc; padding: 10px; border-radius: 8px; text-align: center; font-size: .85rem; }
+.salud-dato input { width: 80%; text-align: center; border: none; border-bottom: 1px solid #ccc; font-weight: bold; font-size: 1.2rem; color: #0f766e; background: transparent; }
+.salud-tab-btn { flex: 1; padding: 10px; border: none; background: #bae6fd; border-radius: 8px; font-weight: bold; }
+.salud-tab-btn.activo { background: #0f766e; color: white; }
+.salud-tab-content { display: none; } .salud-tab-content.activo { display: block; }
+.articulo-card { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 12px; border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
+.articulo-contenido { display: none; margin-top: 10px; font-size: .9rem; } .articulo-card.abierto .articulo-contenido { display: block; }
+</style>
+</head>
+<body>
+
+<div id="splash"><img src="img/splash.png" alt=""></div>
+<div id="toast"></div>
+
+<!-- NAVEGACIÓN -->
+<div class="top-nav">
+  <div class="nav-item active" onclick="cambiarModulo('economia')" id="nav-economia"><img src="img/nav-economia.svg" alt=""><span>Economía</span></div>
+  <div class="nav-item" onclick="cambiarModulo('universidad')" id="nav-universidad"><img src="img/nav-universidad.svg" alt=""><span>Universidad</span></div>
+  <div class="nav-item" onclick="cambiarModulo('salud')" id="nav-salud"><img src="img/nav-salud.svg" alt=""><span>Salud</span></div>
+  <div class="nav-item" onclick="abrirNotif()" id="nav-notif"><div class="emo">🔔</div><span>Avisos</span></div>
+</div>
+
+<!-- ================= ECONOMÍA ================= -->
+<div id="modulo-economia" class="modulo active">
+  <div class="contenedor">
+    <img class="hero" src="img/hero-economia.svg" alt="">
+    <div class="header"><h1>Finanzas 2027</h1></div>
+    <div class="nav-mes">
+      <button class="btn-nav" onclick="cambiarMes(-1)">❮</button>
+      <div class="titulo-mes" id="nombre-mes">Enero 2027</div>
+      <button class="btn-nav" onclick="cambiarMes(1)">❯</button>
+    </div>
+    <div class="calendario">
+      <div class="cal-header"><div class="cal-dia-semana">L</div><div class="cal-dia-semana">M</div><div class="cal-dia-semana">M</div><div class="cal-dia-semana">J</div><div class="cal-dia-semana">V</div><div class="cal-dia-semana">S</div><div class="cal-dia-semana">D</div></div>
+      <div class="cal-grid" id="calendario-grid"></div>
+      <div class="lista-eventos" id="lista-eventos-mes"></div>
+    </div>
+    <div class="detalles">
+      <div class="control-dias"><label>🎓 Días de U al mes:</label><input type="number" id="diasU" min="0" max="31" onchange="cambiarDias()"></div>
+      <div class="resumen-tarjetas">
+        <div class="tarjeta t-ingreso">Ingresos <strong id="val-ingreso">₡0</strong></div>
+        <div class="tarjeta t-gasto">Gastos <strong id="val-gasto">₡0</strong></div>
+        <div class="tarjeta t-balance">Balance <strong id="val-balance">₡0</strong></div>
+      </div>
+      <div class="lista-detalles">
+        <div class="seccion-img"><img src="img/beca-ingresos.svg" alt=""><div style="font-weight:bold; color:#0d9488;">💵 Ingresos</div></div>
+        <div class="fila"><span>Pensión <button class="btn-editar" onclick="abrirEditarIngreso()">✏️</button></span> <span id="txt-pension">₡0</span></div>
+        <div class="fila"><span>Beca UCR (Total)</span> <span id="txt-beca-total" style="color:#0f766e; font-weight:bold;">₡0</span></div>
+        <div class="fila total"><span>Total Ingresos</span> <span id="val-total-ingreso" class="verde">₡0</span></div>
+      </div>
+      <div class="lista-detalles">
+        <div style="font-weight:bold; color:#991b1b;">📉 Gastos del Mes</div>
+        <div class="fila"><span>Gastos Fijos (Base)</span> <span>₡148,000</span></div>
+        <div class="fila"><span>Pases bus</span> <span id="val-pases">₡0</span></div>
+        <div class="fila"><span>Merienda</span> <span id="val-merienda">₡0</span></div>
+        <div class="fila" id="fila-hospital" style="display:none"><span>Gasto hospital</span> <span>₡15,000</span></div>
+        <div id="contenedor-gastos-extra"></div>
+        <div class="fila total"><span>Total Gastos</span> <span id="val-total-gasto" class="rojo">₡0</span></div>
+      </div>
+      <div class="form-gasto">
+        <input type="text" id="nuevo-gasto-nombre" placeholder="Gasto...">
+        <input type="number" id="nuevo-gasto-monto" placeholder="₡" min="0">
+        <button onclick="guardarGasto()">Añadir</button>
+      </div>
+    </div>
+    <div class="panel-global">
+      <h2 style="margin-bottom:12px">🏆 Progreso Ahorro</h2>
+      <div class="meta-global fijo">
+        <div class="meta-top"><img src="img/ahorro-fijo.svg" alt=""><div class="info">
+          <div><span>🚀 Ahorro Fijo</span><span id="pct-fijo">0%</span></div>
+          <div style="font-size:.75rem;color:#64748b"><span id="monto-fijo"></span></div>
+          <div class="barra-fondo"><div class="barra-relleno" id="barra-fijo"></div></div></div></div>
+        <label><input type="checkbox" id="chk-fijo" onchange="marcarAhorro('fijo',this.checked)"> Ahorré este mes (₡30,000)</label>
+      </div>
+      <div class="meta-global emergencia">
+        <div class="meta-top"><img src="img/ahorro-emergencia.svg" alt=""><div class="info">
+          <div><span>🛡️ Emergencia</span><span id="pct-emergencia">0%</span></div>
+          <div style="font-size:.75rem;color:#64748b"><span id="monto-emergencia"></span></div>
+          <div class="barra-fondo"><div class="barra-relleno" id="barra-emergencia"></div></div></div></div>
+        <label><input type="checkbox" id="chk-emergencia" onchange="marcarAhorro('emergencia',this.checked)"> Ahorré este mes (₡21,000)</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALES ECONOMÍA -->
+<div class="modal" id="modal-calendario"><div class="modal-contenido">
+  <h3 id="modal-titulo">Día</h3>
+  <div id="modal-opciones-calendario"></div>
+  <button class="modal-btn btn-gris" onclick="cerrarModal('modal-calendario')">Cerrar</button>
+</div></div>
+
+<div class="modal" id="modal-editar-evento"><div class="modal-contenido">
+  <img class="modal-img" id="img-evento" src="img/evento-pago.svg" alt="">
+  <h3>Agendar Evento</h3>
+  <div class="form-edicion">
+    <label>Título</label><input type="text" id="edit-evento-titulo" placeholder="Ej. Cita Hospital...">
+    <label>Tipo</label>
+    <select id="edit-evento-tipo" onchange="cambiarImgEvento()"><option value="pago">💸 Pago</option><option value="hospital">🏥 Hospital</option></select>
+    <button class="modal-btn btn-ok" onclick="guardarEdicionEvento()">Guardar y programar avisos</button>
+  </div>
+  <button class="modal-btn btn-gris" onclick="cerrarModal('modal-editar-evento')">Cancelar</button>
+</div></div>
+
+<div class="modal" id="modal-ingreso"><div class="modal-contenido">
+  <h3>Pensión del mes</h3>
+  <div class="form-edicion">
+    <label>Monto (₡)</label><input type="number" id="inp-pension" min="0">
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chk-pension-todos" style="width:auto;margin:0"> Aplicar a todos los meses</label>
+    <button class="modal-btn btn-ok" onclick="guardarIngreso()">Guardar</button>
+  </div>
+  <button class="modal-btn btn-gris" onclick="cerrarModal('modal-ingreso')">Cancelar</button>
+</div></div>
+
+<!-- ================= UNIVERSIDAD ================= -->
+<div id="modulo-universidad" class="modulo">
+  <img class="hero" src="img/hero-universidad.svg" alt="">
+  <h1 class="titulo-mod" style="color:#1d4ed8;">🎓 Universidad</h1>
+  <div class="uni-selector">
+    <button class="uni-btn-semestre activo" onclick="cambiarSemestreUni(0)">Verano</button>
+    <button class="uni-btn-semestre" onclick="cambiarSemestreUni(1)">1er Sem</button>
+    <button class="uni-btn-semestre" onclick="cambiarSemestreUni(2)">2do Sem</button>
+  </div>
+  <div class="uni-card">
+    <div style="display:flex; justify-content:space-between; margin-bottom:10px; align-items:center;">
+      <h3 id="uni-titulo-semestre">Cursos</h3>
+      <button class="mini-btn" style="margin:0" onclick="abrirModalCurso()">+ Curso</button>
+    </div>
+    <div id="uni-lista-cursos"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal-curso"><div class="modal-contenido">
+  <h3>Nuevo curso</h3>
+  <div class="form-edicion">
+    <label>Nombre del curso</label><input type="text" id="inp-curso-nombre" placeholder="Ej. Redes de Datos">
+    <button class="modal-btn btn-ok" onclick="guardarCurso()">Guardar</button>
+  </div>
+  <button class="modal-btn btn-gris" onclick="cerrarModal('modal-curso')">Cancelar</button>
+</div></div>
+
+<div class="modal" id="modal-eval"><div class="modal-contenido">
+  <h3>Nueva evaluación</h3>
+  <div class="form-edicion">
+    <label>Nombre</label><input type="text" id="inp-eval-nombre" placeholder="Ej. Examen parcial I">
+    <label>Fecha (para el aviso)</label><input type="date" id="inp-eval-fecha" min="2027-01-01" max="2027-12-31">
+    <label>Peso (%)</label><input type="number" id="inp-eval-peso" min="0" max="100" placeholder="Ej. 25">
+    <button class="modal-btn btn-ok" onclick="guardarEval()">Guardar y programar avisos</button>
+  </div>
+  <button class="modal-btn btn-gris" onclick="cerrarModal('modal-eval')">Cancelar</button>
+</div></div>
+
+<!-- ================= SALUD ================= -->
+<div id="modulo-salud" class="modulo">
+  <img class="hero" src="img/hero-salud.svg" alt="">
+  <h1 class="titulo-mod" style="color:#0f766e;">💪 Salud</h1>
+  <div class="salud-card">
+    <div class="salud-perfil">
+      <div class="salud-dato"><span>Peso (kg)</span><br><input type="number" id="salud-peso" step="0.1" onchange="actualizarSalud()"></div>
+      <div class="salud-dato"><span>Altura (m)</span><br><input type="number" id="salud-altura" step="0.01" onchange="actualizarSalud()"></div>
+    </div>
+    <div id="salud-imc" style="text-align:center;font-size:.9rem;color:#0f766e;font-weight:600"></div>
+  </div>
+  <div class="salud-tabs">
+    <button class="salud-tab-btn activo" onclick="cambiarTabSalud('rutinas',this)">🏋️ Rutinas</button>
+    <button class="salud-tab-btn" onclick="cambiarTabSalud('articulos',this)">📖 Artículos</button>
+  </div>
+  <div id="tab-rutinas" class="salud-tab-content activo">
+    <div class="salud-card">
+      <img src="img/rutina.svg" alt="" style="width:150px;display:block;margin:0 auto 10px;border-radius:14px">
+      <button onclick="generarRutina()" style="background:#0284c7; color:white; width:100%; padding:10px; border:none; border-radius:8px; font-weight:bold;">Generar Rutina Progresiva</button>
+      <div id="resultado-rutina" style="margin-top:15px; font-size:0.85rem; display:none;"></div>
+      <p style="font-size:.75rem;color:#64748b;margin-top:10px">Los días y la hora del recordatorio se configuran en 🔔 Avisos.</p>
+    </div>
+  </div>
+  <div id="tab-articulos" class="salud-tab-content">
+    <img src="img/articulos.svg" alt="" style="width:150px;display:block;margin:0 auto 10px;border-radius:14px">
+    <div class="articulo-card" onclick="this.classList.toggle('abierto')">
+      <div style="font-weight:bold;">Ganancia Muscular sin Gimnasio ▼</div>
+      <div class="articulo-contenido">Para ganar músculo en casa necesitas sobrecarga progresiva... <a href="https://www.healthline.com/health/fitness-exercise/bodyweight-workout" target="_blank" rel="noopener" onclick="event.stopPropagation()">Leer más</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AVISOS (NOTIFICACIONES) ================= -->
+<div class="modal" id="modal-notif"><div class="modal-contenido izq">
+  <img class="modal-img" src="img/notificacion.svg" alt="">
+  <h3 style="text-align:center;margin-bottom:6px">🔔 Avisos y recordatorios</h3>
+  <div id="estado-notif">Comprobando…</div>
+
+  <div class="cfg-bloque"><h4>💰 Economía (pagos y citas)</h4>
+    <div class="fila2"><label><input type="checkbox" id="cfg-eco-on" onchange="guardarCfgUI()"> Activar</label></div>
+    <div class="fila2">Víspera a las <input type="time" id="cfg-eco-v" onchange="guardarCfgUI()"></div>
+    <div class="fila2">El mismo día a las <input type="time" id="cfg-eco-m" onchange="guardarCfgUI()"></div></div>
+
+  <div class="cfg-bloque"><h4>🎓 Universidad (evaluaciones)</h4>
+    <div class="fila2"><label><input type="checkbox" id="cfg-uni-on" onchange="guardarCfgUI()"> Activar</label></div>
+    <div class="fila2">Víspera a las <input type="time" id="cfg-uni-v" onchange="guardarCfgUI()"></div>
+    <div class="fila2">El mismo día a las <input type="time" id="cfg-uni-m" onchange="guardarCfgUI()"></div></div>
+
+  <div class="cfg-bloque"><h4>💪 Salud (entrenamiento)</h4>
+    <div class="fila2"><label><input type="checkbox" id="cfg-sal-on" onchange="guardarCfgUI()"> Activar</label></div>
+    <div class="fila2">Hora <input type="time" id="cfg-sal-h" onchange="guardarCfgUI()"></div>
+    <div class="dias-sem" id="cfg-dias"></div></div>
+
+  <button class="modal-btn btn-ok" onclick="activarNotificaciones()">✅ Activar permisos y programar</button>
+  <button class="modal-btn btn-azul" onclick="probarNotificacion()">🧪 Probar en 10 segundos</button>
+  <button class="modal-btn btn-gris" id="btn-exacta" style="display:none" onclick="abrirAjusteExacto()">⏰ Permitir alarmas exactas</button>
+
+  <div class="cfg-bloque" style="margin-top:12px"><h4>💾 Respaldo de datos</h4>
+    <p style="font-size:.75rem;color:#64748b;margin-bottom:6px">Tus datos se guardan en el teléfono. Copia un respaldo antes de desinstalar o cambiar de equipo.</p>
+    <textarea id="txt-respaldo" placeholder="Pega aquí un respaldo para restaurarlo"></textarea>
+    <button class="modal-btn btn-gris" onclick="copiarRespaldo()">📋 Copiar respaldo</button>
+    <button class="modal-btn btn-gris" onclick="restaurarRespaldo()">♻️ Restaurar desde el texto</button></div>
+  <button class="modal-btn btn-gris" onclick="cerrarModal('modal-notif')">Cerrar</button>
+</div></div>
+
+<script>
+// ===================== UTILIDADES =====================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const crc = n => '₡' + Math.round(n).toLocaleString('en-US');
+const uid = () => Math.random().toString(36).slice(2, 9);
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('visible'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('visible'), 3200); }
+function abrirModal(id) { $(id).style.display = 'flex'; }
+function cerrarModal(id) { $(id).style.display = 'none'; }
+function fmtFecha(f) { if (!f) return 'sin fecha'; const [y, m, d] = f.split('-'); return `${d}/${m}/${y}`; }
+
+// ===================== CONSTANTES =====================
+const ANIO = 2027;
+const nombresMeses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Setiembre","Octubre","Noviembre","Diciembre"];
+const mesesHosp = [0, 3, 4, 6, 7, 10, 11];
+const BECA_BASE_FIJA = 67108, BECA_DIA_A = 1369.90, BECA_DIA_B = 4183.06;
+const APORTE_FIJO = 30000, APORTE_EMER = 21000, META = 1000000;
+
+// ===================== ESTADO Y PERSISTENCIA =====================
+const DEF = () => ({
+  eventos: {}, gastos: Array.from({length:12}, () => []), pension: Array(12).fill(160000),
+  ahorro: Array.from({length:12}, () => ({fijo:false, emergencia:false})), diasU: 8,
+  cursos: [[], [], []], salud: {peso:70, altura:1.75},
+  cfg: { eco:{on:true, vispera:'19:00', mismo:'07:00'}, uni:{on:true, vispera:'20:00', mismo:'06:30'}, salud:{on:true, hora:'17:30', dias:[1,3,5]} }
+});
+function fusionar(base, g) {
+  const r = Object.assign(base, g || {});
+  const d = DEF().cfg, c = (g && g.cfg) || {};
+  r.cfg = { eco:Object.assign(d.eco, c.eco), uni:Object.assign(d.uni, c.uni), salud:Object.assign(d.salud, c.salud) };
+  return r;
+}
+function cargar() {
+  try {
+    const raw = localStorage.getItem('app2027');
+    if (raw) return fusionar(DEF(), JSON.parse(raw));
+    const d = DEF(), m = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    d.eventos = m('eventosApp') || d.eventos; d.gastos = m('gastosApp') || d.gastos;
+    d.pension = m('pensionApp') || d.pension; d.ahorro = m('ahorroApp') || d.ahorro;
+    return d;
+  } catch (e) { console.error(e); return DEF(); }
+}
+let S = cargar();
+function guardar(reprogramar) {
+  try { localStorage.setItem('app2027', JSON.stringify(S)); } catch (e) { toast('⚠️ No se pudo guardar'); }
+  if (reprogramar) pedirReprogramar();
+}
+
+// ===================== NAVEGACIÓN =====================
+function cambiarModulo(m) {
+  document.querySelectorAll('.modulo').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+  $('modulo-' + m).classList.add('active'); $('nav-' + m).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ===================== ECONOMÍA =====================
+let mesActual = (new Date().getFullYear() === ANIO) ? new Date().getMonth() : 0;
+function cambiarMes(dir) { mesActual = Math.max(0, Math.min(11, mesActual + dir)); renderEconomia(); }
+function cambiarDias() { S.diasU = Math.max(0, Math.min(31, parseInt($('diasU').value) || 0)); guardar(); renderEconomia(); }
+
+function renderEconomia() {
+  $('nombre-mes').textContent = nombresMeses[mesActual] + ' ' + ANIO;
+  $('diasU').value = S.diasU;
+  dibujarCalendario();
+  const diasU = S.diasU;
+  const totalBeca = BECA_BASE_FIJA + diasU * BECA_DIA_A + diasU * BECA_DIA_B;
+  const totalIngreso = S.pension[mesActual] + totalBeca;
+  $('txt-pension').textContent = crc(S.pension[mesActual]);
+  $('txt-beca-total').textContent = crc(totalBeca);
+  $('val-ingreso').textContent = crc(totalIngreso); $('val-total-ingreso').textContent = crc(totalIngreso);
+
+  const gastoPases = diasU * 2500, gastoMerienda = diasU * 2000, gastosFijos = 148000;
+  const gastoHospital = mesesHosp.includes(mesActual) ? 15000 : 0;
+  $('fila-hospital').style.display = gastoHospital ? 'flex' : 'none';
+  const extras = S.gastos[mesActual]; let totalExtras = 0;
+  $('contenedor-gastos-extra').innerHTML = extras.length ? extras.map((g, i) => { totalExtras += g.monto;
+    return `<div class="fila" style="color:#b45309"><span>${esc(g.nombre)}</span><span>${crc(g.monto)} <button class="btn-editar" onclick="eliminarGasto(${i})">X</button></span></div>`; }).join('')
+    : `<div class="vacio"><img src="img/gastos-vacio.svg" alt="">Sin gastos extra este mes</div>`;
+  const totalGasto = gastosFijos + gastoPases + gastoMerienda + gastoHospital + totalExtras;
+  $('val-pases').textContent = crc(gastoPases); $('val-merienda').textContent = crc(gastoMerienda);
+  $('val-gasto').textContent = crc(totalGasto); $('val-total-gasto').textContent = crc(totalGasto);
+  const balance = totalIngreso - totalGasto, eb = $('val-balance');
+  eb.textContent = crc(balance); eb.style.color = balance < 0 ? '#991b1b' : '#854d0e';
+  renderAhorro();
+}
+
+function renderAhorro() {
+  const f = S.ahorro.filter(m => m.fijo).length, e = S.ahorro.filter(m => m.emergencia).length;
+  const pf = f * APORTE_FIJO / META * 100, pe = e * APORTE_EMER / META * 100;
+  $('barra-fijo').style.width = Math.min(pf, 100) + '%'; $('pct-fijo').textContent = pf.toFixed(1) + '%';
+  $('barra-emergencia').style.width = Math.min(pe, 100) + '%'; $('pct-emergencia').textContent = pe.toFixed(1) + '%';
+  $('monto-fijo').textContent = crc(f * APORTE_FIJO) + ' de ' + crc(META);
+  $('monto-emergencia').textContent = crc(e * APORTE_EMER) + ' de ' + crc(META);
+  $('chk-fijo').checked = S.ahorro[mesActual].fijo; $('chk-emergencia').checked = S.ahorro[mesActual].emergencia;
+}
+function marcarAhorro(tipo, v) { S.ahorro[mesActual][tipo] = v; guardar(); renderAhorro(); }
+
+function guardarGasto() {
+  const nombre = $('nuevo-gasto-nombre').value.trim(), monto = parseFloat($('nuevo-gasto-monto').value);
+  if (!nombre || !(monto > 0)) { toast('Escribe un nombre y un monto'); return; }
+  S.gastos[mesActual].push({ nombre, monto });
+  $('nuevo-gasto-nombre').value = ''; $('nuevo-gasto-monto').value = '';
+  guardar(); renderEconomia();
+}
+function eliminarGasto(i) { S.gastos[mesActual].splice(i, 1); guardar(); renderEconomia(); }
+
+function abrirEditarIngreso() { $('inp-pension').value = S.pension[mesActual]; $('chk-pension-todos').checked = false; abrirModal('modal-ingreso'); }
+function guardarIngreso() {
+  const v = parseFloat($('inp-pension').value);
+  if (!(v >= 0)) { toast('Monto no válido'); return; }
+  if ($('chk-pension-todos').checked) S.pension = Array(12).fill(v); else S.pension[mesActual] = v;
+  guardar(); cerrarModal('modal-ingreso'); renderEconomia();
+}
+
+function dibujarCalendario() {
+  const grid = $('calendario-grid'); let html = '';
+  let primer = new Date(ANIO, mesActual, 1).getDay(); primer = primer === 0 ? 6 : primer - 1;
+  const total = new Date(ANIO, mesActual + 1, 0).getDate(), hoy = new Date();
+  for (let i = 0; i < primer; i++) html += '<div class="cal-vacio"></div>';
+  for (let d = 1; d <= total; d++) {
+    const ev = S.eventos[mesActual + '-' + d];
+    const esHoy = hoy.getFullYear() === ANIO && hoy.getMonth() === mesActual && hoy.getDate() === d;
+    html += `<div class="cal-dia${esHoy ? ' hoy' : ''}" onclick="abrirModalCalendario(${d})">${d}${ev ? `<div class="cal-punto ${ev.tipo === 'pago' ? 'p-pago' : 'p-hosp'}"></div>` : ''}</div>`;
+  }
+  grid.innerHTML = html;
+  const lista = Object.entries(S.eventos).filter(([k]) => +k.split('-')[0] === mesActual).sort((a, b) => +a[0].split('-')[1] - +b[0].split('-')[1]);
+  $('lista-eventos-mes').innerHTML = lista.length ? lista.map(([k, e]) => `<div>${e.tipo === 'pago' ? '💸' : '🏥'} <b>${k.split('-')[1]}</b> · ${esc(e.titulo)}</div>`).join('') : '<div style="color:#94a3b8">Toca un día para agendar un pago o una cita.</div>';
+}
+
+function abrirModalCalendario(dia) {
+  const clave = mesActual + '-' + dia, ev = S.eventos[clave];
+  $('modal-titulo').textContent = `Día ${dia} de ${nombresMeses[mesActual]}`;
+  $('modal-opciones-calendario').innerHTML = ev
+    ? `<p style="margin:8px 0"><strong>${esc(ev.titulo)}</strong></p><button class="modal-btn btn-m-pago" onclick="borrarEvento('${clave}')">Eliminar evento</button>`
+    : `<button class="modal-btn btn-m-pago" onclick="abrirEditarEvento('${clave}','pago')">💸 Agendar Pago</button><button class="modal-btn btn-m-hosp" onclick="abrirEditarEvento('${clave}','hospital')">🏥 Agendar Cita</button>`;
+  abrirModal('modal-calendario');
+}
+function abrirEditarEvento(clave, tipo) {
+  cerrarModal('modal-calendario');
+  $('edit-evento-titulo').value = tipo === 'pago' ? 'Pago pendiente' : 'Cita médica';
+  $('edit-evento-tipo').value = tipo; cambiarImgEvento();
+  $('modal-editar-evento').dataset.clave = clave; abrirModal('modal-editar-evento');
+}
+function cambiarImgEvento() { $('img-evento').src = $('edit-evento-tipo').value === 'hospital' ? 'img/evento-hospital.svg' : 'img/evento-pago.svg'; }
+function guardarEdicionEvento() {
+  const clave = $('modal-editar-evento').dataset.clave, titulo = $('edit-evento-titulo').value.trim();
+  if (!titulo) { toast('Escribe un título'); return; }
+  S.eventos[clave] = { titulo, tipo: $('edit-evento-tipo').value };
+  guardar(true); cerrarModal('modal-editar-evento'); renderEconomia();
+  toast('✅ Evento guardado · avisos programados');
+}
+function borrarEvento(clave) { delete S.eventos[clave]; guardar(true); cerrarModal('modal-calendario'); renderEconomia(); }
+
+// ===================== UNIVERSIDAD =====================
+let semActual = 0, cursoAbierto = null, cursoParaEval = null;
+function cambiarSemestreUni(i) { semActual = i; renderUni(); }
+function promedio(c) {
+  const g = c.evals.filter(e => e.nota !== null && e.nota !== '' && !isNaN(e.nota));
+  if (!g.length) return null;
+  const sp = g.reduce((a, e) => a + (+e.peso || 0), 0);
+  return sp > 0 ? g.reduce((a, e) => a + e.nota * (+e.peso || 0), 0) / sp : g.reduce((a, e) => a + +e.nota, 0) / g.length;
+}
+function renderUni() {
+  document.querySelectorAll('.uni-btn-semestre').forEach((b, i) => b.classList.toggle('activo', i === semActual));
+  $('uni-titulo-semestre').textContent = ['Cursos de Verano', 'Cursos 1er Semestre', 'Cursos 2do Semestre'][semActual];
+  const L = S.cursos[semActual], cont = $('uni-lista-cursos');
+  if (!L.length) { cont.innerHTML = `<div class="vacio"><img src="img/empty-cursos.svg" alt="" style="width:170px">Aún no hay cursos. Toca “+ Curso”.</div>`; return; }
+  cont.innerHTML = L.map(c => { const p = promedio(c), ab = cursoAbierto === c.id;
+    return `<div class="curso"><div class="uni-curso-header" onclick="toggleCurso('${c.id}')"><span>${esc(c.nombre)}</span><span>${p !== null ? `<span class="prom">Prom. ${p.toFixed(1)}</span> ` : ''}${ab ? '▲' : '▼'}</span></div>
+      <div class="uni-panel-eval${ab ? ' abierto' : ''}">
+        ${c.evals.length ? c.evals.map(e => `<div class="uni-eval-item"><span>${esc(e.nombre)}<br><small style="color:#64748b">📅 ${fmtFecha(e.fecha)} · ${e.peso || '-'}%</small></span>
+          <span><input class="nota" type="number" step="0.1" placeholder="nota" value="${e.nota ?? ''}" onchange="setNota('${c.id}','${e.id}',this.value)"><button class="btn-editar" onclick="borrarEval('${c.id}','${e.id}')">X</button></span></div>`).join('') : '<div class="vacio">Sin evaluaciones</div>'}
+        <button class="mini-btn" onclick="abrirModalEval('${c.id}')">+ Evaluación</button>
+        <button class="mini-btn" style="background:#fee2e2;color:#991b1b" onclick="borrarCurso('${c.id}')">Eliminar curso</button>
+      </div></div>`; }).join('');
+}
+function toggleCurso(id) { cursoAbierto = cursoAbierto === id ? null : id; renderUni(); }
+function abrirModalCurso() { $('inp-curso-nombre').value = ''; abrirModal('modal-curso'); }
+function guardarCurso() {
+  const n = $('inp-curso-nombre').value.trim(); if (!n) { toast('Escribe el nombre'); return; }
+  const c = { id: uid(), nombre: n, evals: [] }; S.cursos[semActual].push(c); cursoAbierto = c.id;
+  guardar(); cerrarModal('modal-curso'); renderUni();
+}
+function borrarCurso(id) { S.cursos[semActual] = S.cursos[semActual].filter(c => c.id !== id); guardar(true); renderUni(); }
+function abrirModalEval(id) { cursoParaEval = id; $('inp-eval-nombre').value = ''; $('inp-eval-fecha').value = ''; $('inp-eval-peso').value = ''; abrirModal('modal-eval'); }
+function buscarCurso(id) { for (const l of S.cursos) { const c = l.find(x => x.id === id); if (c) return c; } }
+function guardarEval() {
+  const n = $('inp-eval-nombre').value.trim(); if (!n) { toast('Escribe el nombre'); return; }
+  buscarCurso(cursoParaEval).evals.push({ id: uid(), nombre: n, fecha: $('inp-eval-fecha').value, peso: parseFloat($('inp-eval-peso').value) || 0, nota: null });
+  guardar(true); cerrarModal('modal-eval'); renderUni();
+}
+function setNota(cid, eid, v) { const e = buscarCurso(cid).evals.find(x => x.id === eid); e.nota = v === '' ? null : parseFloat(v); guardar(); renderUni(); }
+function borrarEval(cid, eid) { const c = buscarCurso(cid); c.evals = c.evals.filter(x => x.id !== eid); guardar(true); renderUni(); }
+
+// ===================== SALUD =====================
+function actualizarSalud() {
+  const p = parseFloat($('salud-peso').value), a = parseFloat($('salud-altura').value);
+  if (p > 0 && a > 0.5 && a < 2.6) { S.salud.peso = p; S.salud.altura = a; guardar(); }
+  renderSalud();
+}
+function renderSalud() {
+  $('salud-peso').value = S.salud.peso; $('salud-altura').value = S.salud.altura;
+  const imc = S.salud.peso / (S.salud.altura * S.salud.altura);
+  const cat = imc < 18.5 ? 'bajo peso' : imc < 25 ? 'peso normal' : imc < 30 ? 'sobrepeso' : 'obesidad';
+  $('salud-imc').textContent = `IMC ${imc.toFixed(1)} · ${cat}`;
+}
+function cambiarTabSalud(tab, btn) {
+  document.querySelectorAll('.salud-tab-content').forEach(t => t.classList.remove('activo'));
+  document.querySelectorAll('.salud-tab-btn').forEach(b => b.classList.remove('activo'));
+  $('tab-' + tab).classList.add('activo'); btn.classList.add('activo');
+}
+function generarRutina() {
+  const r = $('resultado-rutina'); r.style.display = 'block';
+  r.innerHTML = `<h4>Rutina Progresiva (4 Meses)</h4>
+    <p><strong>Mes 1:</strong> 3 series de 8 flexiones, 10 sentadillas.</p>
+    <p><strong>Mes 2:</strong> 3 series de 10 flexiones, 15 sentadillas con mochila.</p>
+    <p><strong>Mes 3:</strong> 4 series de 12 flexiones, 20 sentadillas.</p>
+    <p><strong>Mes 4:</strong> Máxima intensidad (al fallo).</p>`;
+}
+
+// ===================== RECORDATORIOS: DATOS =====================
+const NATIVO = !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
+function plugin() {
+  if (!NATIVO) return null;
+  return (Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || (Capacitor.registerPlugin && Capacitor.registerPlugin('LocalNotifications'));
+}
+const hm = s => { const [h, m] = (s || '0:0').split(':').map(Number); return [h || 0, m || 0]; };
+const en = (f, dias, hhmm) => { const [h, m] = hm(hhmm); return new Date(f.getFullYear(), f.getMonth(), f.getDate() + dias, h, m, 0, 0); };
+function idDe(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return (Math.abs(h) % 2000000000) + 10; }
+
+// Lista de recordatorios a partir de los datos. ventanaMs: incluye también los vencidos recientes (modo web).
+function construirRecordatorios(ventanaMs = 0) {
+  const ahora = Date.now(), out = [], c = S.cfg;
+  const add = (key, at, title, body, canal) => { if (at.getTime() > ahora - ventanaMs) out.push({ key, at, title, body, canal }); };
+  if (c.eco.on) for (const [k, ev] of Object.entries(S.eventos)) {
+    const [m, d] = k.split('-').map(Number), f = new Date(ANIO, m, d), ic = ev.tipo === 'hospital' ? '🏥' : '💸', fe = `${d} de ${nombresMeses[m]}`;
+    add('eco-' + k + '-v', en(f, -1, c.eco.vispera), `${ic} Mañana: ${ev.titulo}`, `Recuerda: ${fe}. Prepárate con tiempo.`, 'eco');
+    add('eco-' + k + '-h', en(f, 0, c.eco.mismo), `${ic} Hoy: ${ev.titulo}`, `Es hoy, ${fe}.`, 'eco');
+  }
+  if (c.uni.on) S.cursos.forEach(L => L.forEach(cu => cu.evals.forEach(ev => {
+    if (!ev.fecha) return;
+    const [y, mo, d] = ev.fecha.split('-').map(Number), f = new Date(y, mo - 1, d);
+    add('uni-' + ev.id + '-v', en(f, -1, c.uni.vispera), `🎓 Mañana: ${ev.nombre}`, `${cu.nombre} · ${fmtFecha(ev.fecha)}`, 'uni');
+    add('uni-' + ev.id + '-h', en(f, 0, c.uni.mismo), `🎓 Hoy: ${ev.nombre}`, `${cu.nombre} · ¡mucho éxito!`, 'uni');
+  })));
+  if (c.salud.on) c.salud.dias.forEach(dia => out.push({ key: 'sal-' + dia, semanal: { dia, hora: c.salud.hora }, title: '💪 Hora de entrenar', body: 'Tu rutina de hoy te espera. ¡Tú puedes!', canal: 'sal' }));
+  return out;
+}
+
+// ===================== RECORDATORIOS: ANDROID NATIVO (cerrada la app) =====================
+let estadoExacto = null;
+async function permisoNativo(pedir) {
+  const LN = plugin(); let p = await LN.checkPermissions();
+  if (p.display !== 'granted' && pedir) p = await LN.requestPermissions();
+  return p.display === 'granted';
+}
+async function programarNativo(pedir) {
+  const LN = plugin();
+  if (!(await permisoNativo(pedir))) return false;
+  await LN.createChannel({ id: 'recordatorios', name: 'Recordatorios', description: 'Pagos, citas, evaluaciones y entrenamiento', importance: 5, visibility: 1, vibration: true });
+  const pend = await LN.getPending();
+  if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+  const notifs = construirRecordatorios().map(r => ({
+    id: idDe(r.key), title: r.title, body: r.body, channelId: 'recordatorios',
+    schedule: r.semanal ? { on: { weekday: r.semanal.dia + 1, hour: hm(r.semanal.hora)[0], minute: hm(r.semanal.hora)[1] }, allowWhileIdle: true } : { at: r.at, allowWhileIdle: true }
+  }));
+  if (notifs.length) await LN.schedule({ notifications: notifs });
+  try { estadoExacto = (await LN.checkExactNotificationSetting()).exact_alarm; } catch (e) { estadoExacto = null; }
+  return true;
+}
+async function abrirAjusteExacto() { try { await plugin().changeExactNotificationSetting(); } catch (e) {} setTimeout(pedirReprogramar, 800); }
+
+// ===================== RECORDATORIOS: NAVEGADOR / PWA (solo mejor esfuerzo) =====================
+let swReg = null;
+function expandirWeb(lista) {
+  const out = [], hoy = new Date();
+  lista.forEach(r => {
+    if (!r.semanal) { out.push(r); return; }
+    for (let i = -1; i <= 14; i++) {
+      const f = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+      if (f.getDay() !== r.semanal.dia) continue;
+      const at = en(f, 0, r.semanal.hora), k = `${r.key}-${f.getFullYear()}${f.getMonth()}${f.getDate()}`;
+      out.push({ key: k, at, title: r.title, body: r.body, canal: r.canal });
+    }
+  });
+  return out;
+}
+function mostrarWeb(title, body, tag) {
+  const op = { body, icon: 'img/icon-192.png', badge: 'img/icon-192.png', tag, vibrate: [200, 100, 200] };
+  if (swReg) swReg.showNotification(title, op); else new Notification(title, op);
+}
+function revisarWeb() {
+  if (NATIVO || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const ahora = Date.now(); let vistas = {};
+  try { vistas = JSON.parse(localStorage.getItem('notifVistas') || '{}'); } catch (e) {}
+  expandirWeb(construirRecordatorios(36 * 3600 * 1000)).forEach(r => {
+    if (r.at.getTime() <= ahora && !vistas[r.key]) { vistas[r.key] = ahora; mostrarWeb(r.title, r.body, r.key); }
+  });
+  Object.keys(vistas).forEach(k => { if (ahora - vistas[k] > 60 * 86400000) delete vistas[k]; });
+  localStorage.setItem('notifVistas', JSON.stringify(vistas));
+}
+
+// ===================== RECORDATORIOS: CONTROL =====================
+let tProg = null;
+function pedirReprogramar() { clearTimeout(tProg); tProg = setTimeout(reprogramar, 400); }
+async function reprogramar() {
+  try { if (NATIVO) await programarNativo(false); else revisarWeb(); }
+  catch (e) { console.error(e); }
+  actualizarEstado();
+}
+async function activarNotificaciones() {
+  try {
+    if (NATIVO) {
+      const ok = await programarNativo(true);
+      toast(ok ? '✅ Avisos programados' : '⚠️ Permiso denegado: actívalo en Ajustes del teléfono');
+    } else {
+      if (!('Notification' in window)) { toast('Este navegador no soporta notificaciones'); return; }
+      const p = await Notification.requestPermission();
+      if (p === 'granted') { revisarWeb(); toast('✅ Permiso concedido'); } else toast('⚠️ Permiso denegado');
+    }
+  } catch (e) { toast('⚠️ ' + (e.message || e)); }
+  actualizarEstado();
+}
+async function probarNotificacion() {
+  try {
+    if (NATIVO) {
+      if (!(await permisoNativo(true))) { toast('⚠️ Falta el permiso de notificaciones'); return; }
+      const LN = plugin();
+      await LN.createChannel({ id: 'recordatorios', name: 'Recordatorios', importance: 5, visibility: 1, vibration: true });
+      await LN.schedule({ notifications: [{ id: 1, title: '🔔 Prueba de aviso', body: 'Funciona. Esto llegó con la app cerrada.', channelId: 'recordatorios', schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
+      toast('Cierra la app y espera 10 segundos…');
+    } else {
+      if (Notification.permission !== 'granted') { await activarNotificaciones(); if (Notification.permission !== 'granted') return; }
+      toast('Llegará en 10 s (la app debe seguir abierta)'); setTimeout(() => mostrarWeb('🔔 Prueba de aviso', 'Funciona en modo navegador.', 'prueba'), 10000);
+    }
+  } catch (e) { toast('⚠️ ' + (e.message || e)); }
+}
+async function actualizarEstado() {
+  const el = $('estado-notif'); let t = '';
+  try {
+    if (NATIVO) {
+      const LN = plugin(), p = await LN.checkPermissions(), pend = await LN.getPending();
+      t = `📱 <b>App Android</b> · permiso: <b>${p.display}</b><br>Programados: <b>${pend.notifications.length}</b> · alarmas exactas: <b>${estadoExacto || 'n/d'}</b>`;
+      $('btn-exacta').style.display = (estadoExacto && estadoExacto !== 'granted') ? 'block' : 'none';
+    } else {
+      const p = ('Notification' in window) ? Notification.permission : 'no soportado';
+      t = `🌐 <b>Modo navegador/PWA</b> · permiso: <b>${p}</b><br>⚠️ Aquí los avisos solo salen con la app abierta o al abrirla. Para avisos exactos con la app cerrada instala el APK (ver README).`;
+    }
+  } catch (e) { t = 'No se pudo leer el estado: ' + esc(e.message || e); }
+  el.innerHTML = t;
+}
+function abrirNotif() { cargarCfgUI(); abrirModal('modal-notif'); actualizarEstado(); }
+function cargarCfgUI() {
+  const c = S.cfg;
+  $('cfg-eco-on').checked = c.eco.on; $('cfg-eco-v').value = c.eco.vispera; $('cfg-eco-m').value = c.eco.mismo;
+  $('cfg-uni-on').checked = c.uni.on; $('cfg-uni-v').value = c.uni.vispera; $('cfg-uni-m').value = c.uni.mismo;
+  $('cfg-sal-on').checked = c.salud.on; $('cfg-sal-h').value = c.salud.hora;
+  const nombres = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+  $('cfg-dias').innerHTML = nombres.map((n, i) => `<label><input type="checkbox" value="${i}" ${c.salud.dias.includes(i) ? 'checked' : ''} onchange="guardarCfgUI()"><span>${n}</span></label>`).join('');
+}
+function guardarCfgUI() {
+  const c = S.cfg, v = (id, d) => $(id).value || d;
+  c.eco = { on: $('cfg-eco-on').checked, vispera: v('cfg-eco-v', '19:00'), mismo: v('cfg-eco-m', '07:00') };
+  c.uni = { on: $('cfg-uni-on').checked, vispera: v('cfg-uni-v', '20:00'), mismo: v('cfg-uni-m', '06:30') };
+  c.salud = { on: $('cfg-sal-on').checked, hora: v('cfg-sal-h', '17:30'), dias: [...document.querySelectorAll('#cfg-dias input:checked')].map(x => +x.value) };
+  guardar(true);
+}
+async function copiarRespaldo() {
+  const txt = JSON.stringify(S); $('txt-respaldo').value = txt;
+  try { await navigator.clipboard.writeText(txt); toast('📋 Respaldo copiado'); }
+  catch (e) { $('txt-respaldo').select(); toast('Selecciona y copia el texto'); }
+}
+function restaurarRespaldo() {
+  try {
+    const o = JSON.parse($('txt-respaldo').value);
+    if (!o || typeof o !== 'object' || !Array.isArray(o.gastos) || !o.eventos) throw new Error('formato');
+    S = fusionar(DEF(), o); guardar(true); renderTodo(); cargarCfgUI(); toast('♻️ Datos restaurados');
+  } catch (e) { toast('⚠️ Respaldo no válido'); }
+}
+
+// ===================== INICIO =====================
+function renderTodo() { renderEconomia(); renderUni(); renderSalud(); }
+window.addEventListener('load', async () => {
+  renderTodo();
+  setTimeout(() => $('splash').classList.add('oculto'), 1100);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  if (!NATIVO && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    try { swReg = await navigator.serviceWorker.register('sw.js'); } catch (e) { console.log('SW:', e); }
+  }
+  if (NATIVO && !localStorage.getItem('permPedido')) { localStorage.setItem('permPedido', '1'); setTimeout(activarNotificaciones, 1500); }
+  else reprogramar();
+  setInterval(() => { if (!NATIVO) revisarWeb(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reprogramar(); });
+});
+</script>
+</body>
+</html>
